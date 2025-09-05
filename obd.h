@@ -1,47 +1,36 @@
 #ifndef OBD_H
 #define OBD_H
+#include <limits.h>
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <errno.h>
+#include <unistd.h>
+// Query to support
+//     01005: state of lights
+//     01006: toggle lights
+//     01007: start limit speed
+//     10xxx: set limit speed to xxx
+//     01008: stop limit speed
+//     01009: get speed
+//     01010: get fuel type
+//     11xxx: current speed
 
-// Definition of response_t, the type that encapsulate a
-// response to a query
-typedef uint8_t response_t[8];
+// Responses
+//     11xxx: current speed
+//     12012: fuel type -> Bifuel running LPG
 
-// Definition of response_func_t, the type that encapsulate
-// the function to create a response from a given query
-typedef void (*response_func_t)(void);
-static uint8_t query_buf[2];
-static uint8_t response_buf[8];
+// Buffer to see if the lights are on
+static int lights_state = 0;
 
-void obd_pad_response() {
-  memset(response_buf, 0xCC, sizeof(response_buf));
-}
-
-void obd_get_speed(void) {
-  uint8_t speed = rand() %(150 - 0+1)+ 0;
-  obd_pad_response();
-  response_buf[0] = speed;
-}
-
-void obd_get_fuel_system_status(void) {
-  // 12 	Bifuel running LPG
-  uint8_t answers[6] = {0,1,2,4,8,16};
-  int motor_1 = rand() % (5-0+1)+0;
-  int motor_2 = rand() % (5-0+1)+0;
-  obd_pad_response();
-  response_buf[0] = answers[motor_1];
-  response_buf[1] = answers[motor_2];
-}
-
-void obd_get_fuel_type(void) {
-  // 12 	Bifuel running LPG
-  obd_pad_response();
-  response_buf[0] = 12;
-}
+// Buffer for the speed limit
+static long speed_limit = INT_MAX;
 
 
-static response_func_t service1[201] = {
-  [12] = obd_get_speed,
-  [3]  = obd_get_fuel_system_status,
-  [51] = obd_get_fuel_type
-};
+//void obd_get_speed(void);
+//void obd_get_fuel_system_status(int fd);
+void obd_get_fuel_type(int fd);
+void obd_light_state(int fd);
+void obd_set_speed_limit(int fd);
 
 #endif //OBD_H
